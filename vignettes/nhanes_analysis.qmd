@@ -1,0 +1,241 @@
+---
+title: "NHANES Analysis"
+format: html
+editor: visual
+---
+
+# NHANES SleepTrouble Analysis
+
+## Guiding Question
+
+Can we predict whether or not patients will report having trouble sleeping using their available cardiovascular health data, and does that prediction model differ at all between age categories?
+
+The population will be all those present in the NHANES dataset with available data on blood pressure (continuous) and trouble sleeping (self-reported, yes/no coding).
+
+I will adjust for age (I will try this as a continuous variable and categorical), sex, and perhaps other health covariates along the way if they are deemed necessary.
+
+## Exploratory Data Analysis
+
+### Missing Data
+
+```{r}
+library(NHANES)
+library(dplyr)
+library(ggplot2)
+```
+
+First, I want to characterize the missingnesses of our central variables (BPSysAve, BPDiaAve, SleepTrouble)
+
+```{r}
+dat = NHANES
+
+missingSleep = dat |> filter(is.na(SleepTrouble))
+
+notMissingSleep = dat |> filter(!is.na(SleepTrouble))
+
+ggplot(missingSleep) + geom_histogram(aes(Age), binwidth = 1)
+
+ggplot(notMissingSleep) + geom_histogram(aes(Age), binwidth = 1)
+```
+
+First, I notice an unexpected large bar for Age==80. This has a simple explanation and will be dealt with later, since it is also missing data itself.
+
+We also see clearly that people 15 and under are entirely excluded from being asked about sleep troubles, so we will not be including them in our data. I noticed that there was one or two 16-year-olds in the NA column, even though there are many 16-year-olds in the non-NA column; I want to check that this was actually because of age or what else was missing with these data points.
+
+```{r}
+missingSleep |> filter(Age==16)
+```
+
+It just seems that this was one observation left out, maybe they had just turned 16 and it was decided that the data would not be included. 
+
+Now, I know that the reason for the massive bump in members of 80 years of age is due to PII issues. Since not many people live to 90+ years, it is actually fairly easy to find out who is who if that were to show up in a dataset. For the purposes of this project, I think trying to impute age above 80 or continue with the analysis with the data as-is is out of the question as it would certainly affect the validity to some extent. I do this because if the age was just left as NA for those 80+, I certainly wouldnt be comfortable just imputing 80 for all of the values. For this reason, they will also be filtered out, so my analysis will be for those aged 16-79.
+
+Now I will filter out all missing data for our SleepTrouble variable (we know that it is missing not at random, but if we simply change our research question to analyzing those 16 and older, we have no missing data in this column), as well as those aged 80+ as I consider that to be missing data on that front as well. Now let's see what's missing in the other variables of interest:
+
+```{r}
+dat = dat |> filter(!is.na(SleepTrouble) & Age!=80)
+
+missingSys = dat |> filter(is.na(BPSysAve))
+
+missingDia = dat |> filter(is.na(BPDiaAve))
+
+nrow(missingSys)
+nrow(missingDia)
+```
+
+Seeing that these are the same makes me suspect that they are identical observations. Let's check:
+
+```{r}
+missingSysDia = dat |> filter(is.na(BPSysAve) & is.na(BPDiaAve))
+
+nrow(missingSysDia)
+```
+
+They are indeed the same observations. Now let's see what characterizes the missing blood pressure readings:
+
+```{r}
+ggplot(missingSysDia) + geom_histogram(aes(Age), binwidth = 5)
+```
+
+I want to know if there is any pattern to missingness in our new filtered data, so I will code in a BPMissing binary variable and run logistic regression to see if there are any underlying reasons behind it:
+
+```{r}
+dat = dat |> mutate(BPMissing = is.na(BPSysAve))
+```
+
+```{r}
+modelMissingBP = glm(BPMissing ~ Age + Gender + SleepTrouble, family="binomial", data=dat)
+
+summary(modelMissingBP)
+```
+
+This suggests that both age and gender play a role in missingness. Let's see what the %missing looks like for age:
+
+```{r}
+percMiss = dat |> mutate(percentMiss = sum(BPMissing) / n(), .by=Age) |> select(Age, percentMiss) |> summarise(mean(percentMiss), .by=Age) |> rename(percentMiss = `mean(percentMiss)`) |> arrange(Age)
+
+ggplot(percMiss) + geom_line(aes(Age, percentMiss))
+```
+
+Or a smoother version:
+
+```{r}
+ggplot(percMiss) + geom_smooth(aes(Age, percentMiss))
+```
+
+Clearly we have more missing blood pressures for lower ages than higher but given that the overall missingness is under 5% for all ages, we can proceed with complete case analysis.
+
+### Cursory Plots
+
+```{r}
+ggplot(dat) + geom_boxplot(aes(SleepTrouble,BPSysAve))
+
+ggplot(dat) + geom_boxplot(aes(SleepTrouble,BPDiaAve))
+```
+
+On their own it doesn't appear that either blood pressure statistic has much to do with sleep trouble, so we may need to add more covariates or change up our approach.
+
+Now lets see if age is a significant player in sleep trouble:
+
+```{r}
+ggplot(dat) + geom_boxplot(aes(SleepTrouble,Age))
+```
+
+So older people do generally tend to be more likely to have trouble sleeping. I also wonder if those with irregular blood pressures *for their age* might be more likely to have sleep troubles, so lets see what the BP s age plots look like:
+
+```{r}
+ggplot(data=dat, aes(x=Age)) + geom_point(aes(y=BPSysAve, color="Systolic")) + geom_point(aes(y=BPDiaAve, color="Diastolic")) + labs(x="Age", color="Blood Pressure")
+```
+
+Quite noisy but it seems like perhaps systolic keeps rising with age while diastolic has some sort of quadratic effect. I'm also noticing that some 0 and NA values for blood pressure have snuck by me, so those obviously need to b removed as they are impossible.
+
+```{r}
+dat = dat |> filter(BPDiaAve>0, BPSysAve>0)
+```
+
+```{r}
+ggplot(data=dat, aes(x=Age)) + geom_smooth(aes(y=BPSysAve, color="Systolic")) + geom_smooth(aes(y=BPDiaAve, color="Diastolic")) + labs(x="Age", color="Blood Pressure")
+```
+
+This confirms our earlier suspicion, and so we may need quadratic age interacting with our blood pressure statistics in the model. Now I want to look at the blood pressure types individually to see if there is patterns between yes vs no sleep trouble on blood pressure vs age:
+
+```{r}
+ggplot(data=dat, aes(x=Age)) + geom_smooth(aes(y=BPSysAve, color=SleepTrouble, group=SleepTrouble))
+```
+
+Strange overlapping pattern here, not sure we can do anything with that just yet.
+
+```{r}
+ggplot(data=dat, aes(x=Age)) + geom_smooth(aes(y=BPDiaAve, color=SleepTrouble, group=SleepTrouble))
+```
+
+Nothing is jumping off the page here, but it does seem as though generally, those with lower blood pressure scores (both Sys and Dia) at age 80 do tend to have more sleep trouble than not.
+
+## Modeling Sleep Trouble
+
+### Confounding
+
+I definitely want to include some possible confounders in the model, both to see if, after adjusting for them, Blood pressure averages are predictive of sleeping trouble or simply if any confounder is actually the driving force (or core association) behind the sleeping troubles. Some that I definitely want to include are Race3, Work, BMI, Diabetes, and Smoke100.
+
+I do want to check that we will have enough information here, as many of these columns may have high missingness:
+
+```{r}
+colMeans(is.na(dat))
+```
+
+Our columns tend to have very low missing values except for Race3, but this is such an important covariate that I have to be OK losing half of the information to get an accurate picture of the underlying structure.
+
+### First Model
+
+First, I will consider my selected variables of interest to be the full parameter space, just making sure I dont end up with different sample sizes when I change models due to missingness:
+
+```{r}
+dat = dat |> select(SleepTrouble, Age, Gender, BPSysAve, BPDiaAve, Race3, Work, BMI, Diabetes, Smoke100)
+
+dat = na.omit(dat)
+nrow(dat)
+```
+
+Should be more than enough observations for our purposes.
+
+I will start by including these all blindly in the model with no quadratic terms or interactions and see where it leaves me. Obviously since we are working with a binary outcome variable, we will be performing logistic regression and interpreting in terms of odds ratios.
+
+```{r}
+model1 = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + Age + BPDiaAve + BPSysAve, family="binomial", data=dat)
+```
+
+```{r}
+summary(model1)
+```
+
+And now lets see if our previously seen age^2 would improve the model at all:
+
+```{r}
+model2 = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + Age + I(Age^2) + BPDiaAve + BPSysAve, family="binomial", data=dat)
+```
+
+```{r}
+summary(model2)
+```
+
+Our AIC has dropped, meaning that quadratic age is explaining a decent amount of variance. It also has a highly statistically significant p-value, which is consistent with it being an improvement over linear age.
+
+Before I make any conclusions I do want to see if there are any interactions between Age and blood pressure stats that could be significant:
+
+```{r}
+modelSysInteract = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + Age + I(Age^2) + BPDiaAve + Age * BPSysAve + I(Age^2) * BPSysAve, family="binomial", data=dat)
+
+modelDiaInteract = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + Age + I(Age^2) + BPSysAve + Age * BPDiaAve + I(Age^2) * BPDiaAve, family="binomial", data=dat)
+```
+
+```{r}
+summary(modelSysInteract)
+summary(modelDiaInteract)
+```
+
+Clearly the systolic interaction is actually significant both due to the significant p-values and the overall drop in AIC, so I deem this my best available model.
+
+## Conclusions
+
+From our logistic regression models I conclude that systolic blood pressure is a much better predictor of sleep trouble than diastolic blood pressure, especially when we consider its interaction with age. Setting effect modification briefly aside, if we adjust for quadratic age, race, Smoke100 (having smoked 100 cigarettes in one's life), Gender, working vs not working, BMI, and Diabetes, we would conclude that the odds of reporting trouble sleeping for a person aged 16-79 with a 10-unit increase in BPSysAve are $e^{10 * -0.0075513} = 0.927$ times that of a person with baseline level of BPSysAve. This is hardly what we would expect, as we associate lower blood pressure (within reason) with health.
+
+As we found the interaction between quadratic age and BPSysAve significant, it makes more sense to interpret for different ages:
+
+```{r}
+ages = seq(25,75,10)
+true_coefficients = modelSysInteract$coefficients[16] + ages*modelSysInteract$coefficients[17] + ages^2 * modelSysInteract$coefficients[18]
+
+exp(10*true_coefficients)
+```
+
+Above are the odds ratios at ages 25, 35, 45, 55, 65, and 75, respectively for a 10-unit increase in BPSysAve.
+
+Shockingly, we still see that higher blood pressure predicts a lower likelihood of self-reporting sleep, especially at the extreme ends of age (25 and 75 here). 
+
+### Limitations
+
+There are obvious limitations to this analysis, the main one being that this is a self-reported statistic and is thus incredibly unreliable. Someone who has been struggling mildly with sleep problems all their life will probably be less likely to report sleep trouble than someone who usually sleeps fine but has recently been having difficulty. 
+
+That said, our analysis can simply be stated as increasing the likelihood of *reporting* sleep problems, and at least then it is being presented accurately.
+
+We also did see that women were much more likely to be missing BP readings and thus be excluded from our model, but given that Gender was included in the final model this should not play too much effect as I don't believe this to be Not At Random missingness.

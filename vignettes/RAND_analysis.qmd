@@ -1,0 +1,197 @@
+---
+title: "RAND Active Gun Legislation Analysis"
+format: html
+---
+
+# RAND Active Gun Legislation Analysis
+
+## Guiding Question
+
+Does the number of active permissive vs restrictive gun laws have a predictive effect on increased or decreased murder rate in a state?
+
+## Setting up our data
+
+The difficult part about this project is that we only have enaction and supercession dates for each legislation, so we have to significantly modify the current data to get to a workable model.
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(readxl)
+download.file("https://tinyurl.com/randgunlaw", (tf <- tempfile()))
+lawdat = read_xlsx(tf, 2)
+```
+```{r}
+murd1 = read.csv("../data/1968-1978.csv")
+murd2 = read.csv("../data/1979-1998.csv")
+murd3 = read.csv("../data/1999-2016.csv")
+```
+
+```{r}
+head(murd1)
+head(murd2)
+head(murd3)
+```
+
+```{r}
+murd = rbind(murd1,murd2,murd3)
+head(murd,20)
+```
+
+We see that the total over each dataset's time period is also shown, which is useless to us, so I will filter out rows with no year.
+
+```{r}
+murd = murd |> filter(!is.na(Year))
+```
+
+```{r}
+head(lawdat,20)
+```
+
+There are some observations in lawdat where it says "Not sure about year" and they impute 1900. This is a very small percentage of the data, and I don't feel the need to filter these out because they seem obviously archaic in their descriptions so in all likelihood they were enacted before 1968 and thus will not affect our analyses.
+
+Now comes the difficult part: summing over all previous years to get how many permissive and restrictive laws were active in that state during each year.
+
+```{r}
+states = murd |> distinct(State)
+```
+
+```{r}
+lawdatFinal = data.frame()
+
+for(year in seq(1968,2016)){
+  lawdatpermissivepassed = lawdat |> filter(`Effective Date Year` < year, Effect=="Permissive") |> count(State)
+  lawdatpermissivereplaced = lawdat |> filter(`Supersession Date Year` < year, Effect=="Permissive") |> count(State)
+  
+  lawdatrestrictivepassed = lawdat |> filter(`Effective Date Year` < year, Effect=="Restrictive") |> count(State)
+  lawdatrestrictivereplaced = lawdat |> filter(`Supersession Date Year` < year, Effect=="Restrictive") |> count(State)
+  
+  lawdatpermissiveactive = left_join(lawdatpermissivepassed, lawdatpermissivereplaced, by=join_by(State==State))
+  
+  lawdatpermissiveactive[is.na(lawdatpermissiveactive)] = 0
+  
+  lawdatpermissiveactive = lawdatpermissiveactive |> mutate(PermissiveActive=n.x-n.y) |> select(State,PermissiveActive)
+  
+  lawdatrestrictiveactive = left_join(lawdatrestrictivepassed, lawdatrestrictivereplaced, by=join_by(State==State))
+  
+  lawdatrestrictiveactive[is.na(lawdatrestrictiveactive)] = 0
+  
+  lawdatrestrictiveactive = lawdatrestrictiveactive |> mutate(RestrictiveActive=n.x-n.y) |> select(State,RestrictiveActive)
+  
+  lawdattotal = left_join(lawdatpermissiveactive, lawdatrestrictiveactive, by=join_by(State==State)) |> mutate(Year=year)
+  
+  lawdattotal[is.na(lawdattotal)] = 0
+  
+  lawdatFinal = rbind(lawdatFinal,lawdattotal)
+  
+}
+```
+
+I spot-checked this, and it seems to match with the underlying data. Now let's combine with the known murder counts in the states:
+
+```{r}
+lawdatFull = left_join(lawdatFinal,murd,by=join_by(State==State,Year==Year))
+head(lawdatFull,20)
+```
+
+In our final dataset, there are some "Unreliable estimates" which are for states with smaller populations. I will perform my analysis both including and excluding these data points and see if they change anything. Also, there are many states for which there are many NA rows for some years:
+
+```{r}
+lawdatFull = na.omit(lawdatFull)
+table(na.omit(lawdatFull)$State)
+```
+
+However the lowest count we have is 25 which is still good enough I would say. I'll now create two different datasets with and without unreliable estimates:
+
+```{r}
+lawdatFull_reliable = lawdatFull |> filter(!grepl("Unreliable",Age.Adjusted.Rate)) |> 
+  mutate(Age.Adjusted.Rate = as.numeric(Age.Adjusted.Rate))
+lawdatFull_unreliable = lawdatFull |> 
+  mutate(Age.Adjusted.Rate = as.numeric(str_split_i(Age.Adjusted.Rate," ",1)))
+```
+
+## Analysis
+
+And now to fit our linear model to see if gun laws active alone are statistically significant to predict age-adjusted murder rate per 100,000:
+
+```{r}
+model1.reli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive, data=lawdatFull_reliable)
+
+summary(model1.reli)
+```
+
+Surprisingly, for each *permissive* gun law, if we don't account for anything other than the active regulations, we actually see that homicide by firearm rate drops by 0.42. 
+
+```{r}
+model1.unreli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive, data=lawdatFull_unreliable)
+
+summary(model1.unreli)
+```
+
+Here, when including the unreliable rates, we see that permissive laws are still associated with a decrease in gun homicide rates, while restrictive ones are significantly associated with an *increase* in homicide rates.
+
+This is all very surprising, but I have an inkling that adjusting for some other covariates may change this a bit. 
+
+```{r}
+model2.reli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive + I(Year-1990) + I(Year-1990)*PermissiveActive + I(Year-1990)*RestrictiveActive, data=lawdatFull_reliable)
+
+summary(model2.reli)
+```
+
+```{r}
+model2.unreli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive + I(Year-1990) + I(Year-1990)*PermissiveActive + I(Year-1990)*RestrictiveActive, data=lawdatFull_unreliable)
+
+summary(model2.unreli)
+```
+
+When we account for the year and its interaction with the reforms passed, we still do see that overall, permissive restrictions decrease gun homicide rates, restrictive ones increase the rate, but for each year that passes, permissive reforms do less good and restrictive reforms are less bad. However, there are some more things to try before jumping to any conclusions.
+
+First, I think a decade(ish) coding of Year might be more reliable than continuous Year:
+
+```{r}
+lawdatFull_reliable = lawdatFull_reliable |> 
+  mutate(YearBlock = 
+           ifelse(Year < 1976,"1968-1975",
+                  ifelse(Year < 1986, "1976-1985",
+                         ifelse(Year < 1996, "1986-1995",
+                                ifelse(Year < 2006, "1996-2005","2006-2016")))))
+
+lawdatFull_unreliable = lawdatFull_unreliable |> 
+  mutate(YearBlock = 
+           ifelse(Year < 1976,"1968-1975",
+                  ifelse(Year < 1986, "1976-1985",
+                         ifelse(Year < 1996, "1986-1995",
+                                ifelse(Year < 2006, "1996-2005","2006-2016")))))
+```
+
+```{r}
+model2.reli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive + YearBlock + YearBlock*PermissiveActive + YearBlock*RestrictiveActive, data=lawdatFull_reliable)
+
+summary(model2.reli)
+```
+
+```{r}
+model2.unreli = lm(Age.Adjusted.Rate ~ PermissiveActive + RestrictiveActive + YearBlock + YearBlock*PermissiveActive + YearBlock*RestrictiveActive, data=lawdatFull_unreliable)
+
+summary(model2.unreli)
+```
+
+A number of things of note here: first, as a human being, it is great to see that as the decades pass, the average murder rate of states is steadily declining. Second, in our modern era, if we look at the reliably sourced rates, it is now the case that the more permissive gun legislation, the higher the rate (though not by much), and the more restrictive gun legislation, the lower the rate (though not by much). I also want to try and code in the ratio of permissive to restrictive instead of this additive form, as currently a state with 2 permissive and 1 restrictive is looked at the same as 32 permissive and 31 restrictive. I will code in any 0's as 0.5 to still allow a large effect while being able to take the fraction, and I will take the log of the ratio since otherwise all values would be positive regardless. Also, the conclusions between reliable and unreliable have been mostly concurrent thus far, so I will just go with the reliable dataset for cleaner analysis:
+
+```{r}
+lawdatFull_reliable$RestrictiveActive[lawdatFull_reliable$RestrictiveActive==0] = 0.5
+lawdatFull_reliable$PermissiveActive[lawdatFull_reliable$PermissiveActive==0] = 0.5
+
+lawdatRatio = lawdatFull_reliable |> mutate(log2.P.R.Ratio =log2(PermissiveActive/RestrictiveActive))
+```
+
+```{r}
+model3 = lm(Age.Adjusted.Rate ~ log2.P.R.Ratio + YearBlock + YearBlock*log2.P.R.Ratio, data=lawdatRatio)
+
+summary(model3)
+```
+
+I think finally we have reached a sensible point of analysis, so let's draw some conclusions here
+
+## Conclusion
+
+After adjusting for the "decade" in which the data was taken from, in our most modern available data (2006-2016), states with more restrictive legislation than permissive had lower gun homicide than those with more restrictive than permissive. Specifically, for each doubling of permissive/restrictive ratio, we expect an increase of 0.114 gun homicides per 100,000 population. This was in fact the only decade in which this is true, suggesting that firearm policies have been more effective in lowering gun homicide rate in recent times.

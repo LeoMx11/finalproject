@@ -2,7 +2,9 @@
 
 ### All vignettes
 
-- [Instructions for BST260 projects,
-  2026](https://github.com/vjcitn/bst260project-template/articles/instructions.md):
-- [Stubs for BST260 projects,
-  2026](https://github.com/vjcitn/bst260project-template/articles/stubs.md):
+- [BST 260 Final Project
+  Proposal](https://github.com/vjcitn/bst260project-template/articles/1_proposal.md):
+- [NHANES
+  Analysis](https://github.com/vjcitn/bst260project-template/articles/nhanes_analysis.md):
+- [RAND Active Gun Legislation
+  Analysis](https://github.com/vjcitn/bst260project-template/articles/RAND_analysis.md):
