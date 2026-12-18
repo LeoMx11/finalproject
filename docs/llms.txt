@@ -1,5 +1,23 @@
 # Leo McMahon Final Project
 
+In this project, I investigated two central questions about the NHANES
+and RAND datasets, with help from an online downloaded CDC mortality
+file.
+
+For the NHANES dataset, I wanted to know: Can we predict whether or not
+patients will report having trouble sleeping using their available
+cardiovascular health data, and does that prediction model differ at all
+between age categories? To do this, I conducted first a missing data
+analysis and then fit a series of different linear models that tried to
+predict the SleepTrouble variable.
+
+For the RAND dataset, I investigated: Does the number of active
+permissive and restrictive gun legislation have an effect on the murders
+per 100,000 residents of a state? This required some difficult dplyr
+work and statistics from the public CDC mortality data on firearm
+mortality, and I ended up finding some interesting things about
+effectiveness of gun legislation over time.
+
 Under my “Articles” Tab lie the NHANES analysis and the RAND analysis
 (and my project proposal for reference).
 
@@ -9,15 +27,11 @@ Hope you enjoy, and thanks for an enjoyable semester!
 
 ## All functions
 
-- [`cdcfiremort`](https://github.com/vjcitn/bst260project-template/reference/cdcfiremort.md)
-  : data from CDC on rates of mortality by firearm by state by year
-- [`cdcmurd`](https://github.com/vjcitn/bst260project-template/reference/cdcmurd.md)
-  : data from CDC on homicide rates by state by year
+- [`NHANES`](https://github.com/vjcitn/bst260project-template/reference/NHANES.md)
+  : data from NHANES health statistics
 - [`gunleg`](https://github.com/vjcitn/bst260project-template/reference/gunleg.md)
   : data from RAND corporation on historical record of state
   legislatures actions on firearms control
-- [`waterborne`](https://github.com/vjcitn/bst260project-template/reference/waterborne.md)
-  : data from CDC on waterborne and foodborne illness events
 
 # Articles
 

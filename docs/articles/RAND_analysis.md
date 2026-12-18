@@ -9,7 +9,9 @@ predictive effect on increased or decreased murder rate in a state?
 
 ### Setting up our data
 
-The difficult part about this project is that we only have available
+The difficult part about this project is that we only have enaction and
+supercession dates for each legislation, so we have to significantly
+modify the current data to get to a workable model.
 
 ``` r
 
@@ -599,7 +601,7 @@ legislation, the higher the rate (though not by much), and the more
 restrictive gun legislation, the lower the rate (though not by much). I
 also want to try and code in the ratio of permissive to restrictive
 instead of this additive form, as currently a state with 2 permissive
-and 1 restrictive is looked at the same as 32 permissive and 30
+and 1 restrictive is looked at the same as 32 permissive and 31
 restrictive. I will code in any 0’s as 0.5 to still allow a large effect
 while being able to take the fraction, and I will take the log of the
 ratio since otherwise all values would be positive regardless. Also, the

@@ -512,6 +512,8 @@ summary(model2)
 
 Our AIC has dropped, meaning that quadratic age is explaining a decent
 amount of variance. It also has a highly statistically significant
+p-value, which is consistent with it being an improvement over linear
+age.
 
 Before I make any conclusions I do want to see if there are any
 interactions between Age and blood pressure stats that could be
