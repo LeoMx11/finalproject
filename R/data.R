@@ -13,3 +13,26 @@
 #' @docType data
 "NHANES"
 
+#' data from NHANES health data of large-sample health statistics
+#' The dataset was retrieved from NHANES R package
+#' @format data.frame
+#' @docType data
+"dplyr"
+
+#' data from NHANES health data of large-sample health statistics
+#' The dataset was retrieved from NHANES R package
+#' @format data.frame
+#' @docType data
+"ggplot2"
+
+#' data from NHANES health data of large-sample health statistics
+#' The dataset was retrieved from NHANES R package
+#' @format data.frame
+#' @docType data
+"readxl"
+
+#' data from NHANES health data of large-sample health statistics
+#' The dataset was retrieved from NHANES R package
+#' @format data.frame
+#' @docType data
+"tidyverse"

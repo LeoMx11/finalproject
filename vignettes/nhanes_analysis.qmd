@@ -2,6 +2,7 @@
 title: "NHANES Analysis"
 format: html
 editor: visual
+bibliography: refs2.bib
 ---
 
 # NHANES SleepTrouble Analysis
@@ -10,9 +11,15 @@ editor: visual
 
 Can we predict whether or not patients will report having trouble sleeping using their available cardiovascular health data, and does that prediction model differ at all between age categories?
 
+This is an essential question as previous literature has found that self-reported sleep troubles it itself an independent predictor of all-cause mortality ([@Hou2023]). Being able to predict sleep troubles then allows for new risk categories to be formulated that could help identify populations for intervention.
+
 The population will be all those present in the NHANES dataset with available data on blood pressure (continuous) and trouble sleeping (self-reported, yes/no coding).
 
 I will adjust for age (I will try this as a continuous variable and categorical), sex, and perhaps other health covariates along the way if they are deemed necessary.
+
+## Previous literature 
+
+One paper, [@alhaddad2023association], did a comprehensive literature review on the raltionship between sleep troubles and blood pressure statistics, and found that all sorts of sleep troubles (i.e. insomnia, narcolepsy, short sleep, long sleep, etc.) were all positively correlated with bloos pressure variation. Obviously this is looking at blood pressure variation and not simply the nominal amount, but it is reassuring that a link has been established between the two, and so I will investigate whether the nominal amount (aadjusting for appropriate covariates) also has a correlation with sleep troubles (self reported).
 
 ## Exploratory Data Analysis
 
@@ -46,7 +53,7 @@ We also see clearly that people 15 and under are entirely excluded from being as
 missingSleep |> filter(Age==16)
 ```
 
-It just seems that this was one observation left out, maybe they had just turned 16 and it was decided that the data would not be included. 
+It just seems that this was one observation left out, maybe they had just turned 16 and it was decided that the data would not be included.
 
 Now, I know that the reason for the massive bump in members of 80 years of age is due to PII issues. Since not many people live to 90+ years, it is actually fairly easy to find out who is who if that were to show up in a dataset. For the purposes of this project, I think trying to impute age above 80 or continue with the analysis with the data as-is is out of the question as it would certainly affect the validity to some extent. I do this because if the age was just left as NA for those 80+, I certainly wouldnt be comfortable just imputing 80 for all of the values. For this reason, they will also be filtered out, so my analysis will be for those aged 16-79.
 
@@ -188,7 +195,7 @@ model1 = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + 
 summary(model1)
 ```
 
-And now lets see if our previously seen age^2 would improve the model at all:
+And now lets see if our previously seen age\^2 would improve the model at all:
 
 ```{r}
 model2 = glm(SleepTrouble ~ Race3 + Gender + Work + BMI + Diabetes + Smoke100 + Age + I(Age^2) + BPDiaAve + BPSysAve, family="binomial", data=dat)
@@ -230,12 +237,14 @@ exp(10*true_coefficients)
 
 Above are the odds ratios at ages 25, 35, 45, 55, 65, and 75, respectively for a 10-unit increase in BPSysAve.
 
-Shockingly, we still see that higher blood pressure predicts a lower likelihood of self-reporting sleep, especially at the extreme ends of age (25 and 75 here). 
+Shockingly, we still see that higher blood pressure predicts a lower likelihood of self-reporting sleep, especially at the extreme ends of age (25 and 75 here).
 
 ### Limitations
 
-There are obvious limitations to this analysis, the main one being that this is a self-reported statistic and is thus incredibly unreliable. Someone who has been struggling mildly with sleep problems all their life will probably be less likely to report sleep trouble than someone who usually sleeps fine but has recently been having difficulty. 
+There are obvious limitations to this analysis, the main one being that this is a self-reported statistic and is thus incredibly unreliable. Someone who has been struggling mildly with sleep problems all their life will probably be less likely to report sleep trouble than someone who usually sleeps fine but has recently been having difficulty.
 
 That said, our analysis can simply be stated as increasing the likelihood of *reporting* sleep problems, and at least then it is being presented accurately.
 
 We also did see that women were much more likely to be missing BP readings and thus be excluded from our model, but given that Gender was included in the final model this should not play too much effect as I don't believe this to be Not At Random missingness.
+
+## Bibliography

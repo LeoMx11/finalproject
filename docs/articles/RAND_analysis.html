@@ -73,9 +73,13 @@
 <section class="level2"><h3 id="guiding-question">Guiding Question<a class="anchor" aria-label="anchor" href="#guiding-question"></a>
 </h3>
 <p>Does the number of active permissive vs restrictive gun laws have a predictive effect on increased or decreased murder rate in a state?</p>
+</section><section class="level2"><h3 id="previous-literature">Previous Literature<a class="anchor" aria-label="anchor" href="#previous-literature"></a>
+</h3>
+<p>I did a brief dive into what the literature says about this problem and found the article <span class="citation" data-cites="jehan2018burden">(<a href="#ref-jehan2018burden" role="doc-biblioref">Jehan et al. 2018</a>)</span>, which studied the impact of a state having strict firearm regulations on its firearm injury and mortality rates. It found that states with the strict regulations overall had lower firearm injury and mortality rates, something that I would have expected. My analysis is slightly different in that it is only centered around the counts of permissive and restrictive gun laws; obviously there could be a situation where a state with one very strict restrictive law should really be looked at as more strict than a state with 10 soft restrictive laws, but this isn’t possible with our dataset, and is certainly a limitation of my analysis.</p>
 </section><section class="level2"><h3 id="setting-up-our-data">Setting up our data<a class="anchor" aria-label="anchor" href="#setting-up-our-data"></a>
 </h3>
 <p>The difficult part about this project is that we only have enaction and supercession dates for each legislation, so we have to significantly modify the current data to get to a workable model.</p>
+<p>The supplementary data we are using comes from <span class="citation" data-cites="cdc_cmf">(<a href="#ref-cdc_cmf" role="doc-biblioref">Centers for Disease Control and Prevention, National Center for Health Statistics, n.d.</a>)</span>: compressed mortality data 1968-2016.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
@@ -659,6 +663,22 @@ F-statistic: 18.24 on 9 and 2041 DF,  p-value: &lt; 2.2e-16</code></pre>
 </section><section class="level2"><h3 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h3>
 <p>After adjusting for the “decade” in which the data was taken from, in our most modern available data (2006-2016), states with more restrictive legislation than permissive had lower gun homicide than those with more restrictive than permissive. Specifically, for each doubling of permissive/restrictive ratio, we expect an increase of 0.114 gun homicides per 100,000 population. This was in fact the only decade in which this is true, suggesting that firearm policies have been more effective in lowering gun homicide rate in recent times.</p>
+<p>This finding is echoed by the literature review paper <span class="citation" data-cites="greenberg2024how">(<a href="#ref-greenberg2024how" role="doc-biblioref">Greenberg et al. 2024</a>)</span>, which also found that restrictive gun legislation was found to lower firearm mortality rates <em>internationally</em>. It was encouraging to see further confirmation of my findings in a global setting and proves that countries should make more efforts toward sensible gun reform to lower firearm casualties. I would again reiterate that a huge limitation of this analysis is the fact that these are only legislation counts, and the severity of the restrictions is not taken into account at all. A future avenue of improvement of this analysis may be a prediction model that reads the text of each piece of legislation and categorizes it into how strict it is on a relative scale, which would bring more information into the analysis and make findings more robust.</p>
+<p>Works Mentioned:</p>
+<p>Greenberg, Brianna et al. “How firearm legislation impacts firearm mortality internationally: A scoping review.” Health policy OPEN vol. 7 100127. 17<br>
+Aug. 2024, doi:10.1016/j.hpopen.2024.100127</p>
+<p>Jehan, Faisal et al. “The burden of firearm violence in the United States: stricter laws result in safer states.” Journal of injury &amp; violence research vol. 10,1 (2018): 11-16. doi:10.5249/jivr.v10i1.951</p>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-cdc_cmf" class="csl-entry" role="listitem">
+Centers for Disease Control and Prevention, National Center for Health Statistics. n.d. <em>Compressed Mortality File: Years 1968–1978 with ICD-8 Codes, 1979–1998 with ICD-9 Codes, and 1999–2016 with ICD-10 Codes</em>. CDC WONDER. <a href="https://wonder.cdc.gov/wonder/help/cmf.html" class="external-link">https://wonder.cdc.gov/wonder/help/cmf.html</a>.
+</div>
+<div id="ref-greenberg2024how" class="csl-entry" role="listitem">
+Greenberg, Brianna, Alexandria Bennett, Asad Naveed, et al. 2024. <span>“How Firearm Legislation Impacts Firearm Mortality Internationally: A Scoping Review.”</span> <em>Health Policy OPEN</em> 7: 100127. <a href="https://doi.org/10.1016/j.hpopen.2024.100127" class="external-link">https://doi.org/10.1016/j.hpopen.2024.100127</a>.
+</div>
+<div id="ref-jehan2018burden" class="csl-entry" role="listitem">
+Jehan, Faisal, Viraj Pandit, Terence O’Keeffe, et al. 2018. <span>“The Burden of Firearm Violence in the United States: Stricter Laws Result in Safer States.”</span> <em>Journal of Injury &amp; Violence Research</em> 10 (1): 11–16. <a href="https://doi.org/10.5249/jivr.v10i1.951" class="external-link">https://doi.org/10.5249/jivr.v10i1.951</a>.
+</div>
+</div>
 </section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

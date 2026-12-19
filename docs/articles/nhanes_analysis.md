@@ -8,6 +8,12 @@ Can we predict whether or not patients will report having trouble
 sleeping using their available cardiovascular health data, and does that
 prediction model differ at all between age categories?
 
+This is an essential question as previous literature has found that
+self-reported sleep troubles it itself an independent predictor of
+all-cause mortality (([Hou et al. 2023](#ref-Hou2023))). Being able to
+predict sleep troubles then allows for new risk categories to be
+formulated that could help identify populations for intervention.
+
 The population will be all those present in the NHANES dataset with
 available data on blood pressure (continuous) and trouble sleeping
 (self-reported, yes/no coding).
@@ -15,6 +21,19 @@ available data on blood pressure (continuous) and trouble sleeping
 I will adjust for age (I will try this as a continuous variable and
 categorical), sex, and perhaps other health covariates along the way if
 they are deemed necessary.
+
+### Previous literature
+
+One paper, ([Al Haddad et al. 2023](#ref-alhaddad2023association)), did
+a comprehensive literature review on the raltionship between sleep
+troubles and blood pressure statistics, and found that all sorts of
+sleep troubles (i.e. insomnia, narcolepsy, short sleep, long sleep,
+etc.) were all positively correlated with bloos pressure variation.
+Obviously this is looking at blood pressure variation and not simply the
+nominal amount, but it is reassuring that a link has been established
+between the two, and so I will investigate whether the nominal amount
+(aadjusting for appropriate covariates) also has a correlation with
+sleep troubles (self reported).
 
 ### Exploratory Data Analysis
 
@@ -662,3 +681,17 @@ We also did see that women were much more likely to be missing BP
 readings and thus be excluded from our model, but given that Gender was
 included in the final model this should not play too much effect as I
 don’t believe this to be Not At Random missingness.
+
+### Bibliography
+
+Al Haddad, Nadia, Christy Costanian, Victor Zibara, et al. 2023. “The
+Association Between Sleep Disturbances and Blood Pressure Variability: A
+Review of the Literature.” *Journal of Clinical Sleep Medicine : JCSM :
+Official Publication of the American Academy of Sleep Medicine* 19 (8):
+1533–44. <https://doi.org/10.5664/jcsm.10566>.
+
+Hou, Xinran, Jiajia Hu, E. Wang, et al. 2023. “Self-Reported Sleep
+Disturbance Is an Independent Predictor of All-Cause Mortality and
+Respiratory Disease Mortality in US Adults: A Population-Based
+Prospective Cohort Study.” *International Journal of Public Health*
+(Switzerland) 68: 1605538. <https://doi.org/10.3389/ijph.2023.1605538>.

@@ -1,6 +1,7 @@
 ---
 title: "RAND Active Gun Legislation Analysis"
 format: html
+bibliography: refs2.bib
 ---
 
 # RAND Active Gun Legislation Analysis
@@ -9,9 +10,15 @@ format: html
 
 Does the number of active permissive vs restrictive gun laws have a predictive effect on increased or decreased murder rate in a state?
 
+## Previous Literature
+
+I did a brief dive into what the literature says about this problem and found the article [@jehan2018burden], which studied the impact of a state having strict firearm regulations on its firearm injury and mortality rates. It found that states with the strict regulations overall had lower firearm injury and mortality rates, something that I would have expected. My analysis is slightly different in that it is only centered around the counts of permissive and restrictive gun laws; obviously there could be a situation where a state with one very strict restrictive law should really be looked at as more strict than a state with 10 soft restrictive laws, but this isn't possible with our dataset, and is certainly a limitation of my analysis.
+
 ## Setting up our data
 
 The difficult part about this project is that we only have enaction and supercession dates for each legislation, so we have to significantly modify the current data to get to a workable model.
+
+The supplementary data we are using comes from [@cdc_cmf]: compressed mortality data 1968-2016.
 
 ```{r}
 library(dplyr)
@@ -194,4 +201,16 @@ I think finally we have reached a sensible point of analysis, so let's draw some
 
 ## Conclusion
 
-After adjusting for the "decade" in which the data was taken from, in our most modern available data (2006-2016), states with more restrictive legislation than permissive had lower gun homicide than those with more restrictive than permissive. Specifically, for each doubling of permissive/restrictive ratio, we expect an increase of 0.114 gun homicides per 100,000 population. This was in fact the only decade in which this is true, suggesting that firearm policies have been more effective in lowering gun homicide rate in recent times.
+After adjusting for the "decade" in which the data was taken from, in our most modern available data (2006-2016), states with more restrictive legislation than permissive had lower gun homicide than those with more restrictive than permissive. Specifically, for each doubling of permissive/restrictive ratio, we expect an increase of 0.114 gun homicides per 100,000 population. This was in fact the only decade in which this is true, suggesting that firearm policies have been more effective in lowering gun homicide rate in recent times. 
+
+This finding is echoed by the literature review paper [@greenberg2024how], which also found that restrictive gun legislation was found to lower firearm mortality rates *internationally*. It was encouraging to see further confirmation of my findings in a global setting and proves that countries should make more efforts toward sensible gun reform to lower firearm casualties. I would again reiterate that a huge limitation of this analysis is the fact that these are only legislation counts, and the severity of the restrictions is not taken into account at all. A future avenue of improvement of this analysis may be a prediction model that reads the text of each piece of legislation and categorizes it into how strict it is on a relative scale, which would bring more information into the analysis and make findings more robust.
+
+Works Mentioned:
+
+Greenberg, Brianna et al. “How firearm legislation impacts firearm mortality
+  internationally: A scoping review.” Health policy OPEN vol. 7 100127. 17     
+  Aug. 2024, doi:10.1016/j.hpopen.2024.100127
+  
+Jehan, Faisal et al. “The burden of firearm violence in the United States: 
+  stricter laws result in safer states.” Journal of injury & violence research 
+  vol. 10,1 (2018): 11-16. doi:10.5249/jivr.v10i1.951
